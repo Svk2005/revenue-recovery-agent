@@ -8,15 +8,38 @@ Razorpay Payment Links and graceful send-failure handling remain unchanged.
 """
 
 import os
-from google import genai
+
+from dotenv import load_dotenv
+
+try:
+    from google import genai
+except ImportError:  # google-genai not installed -> use templates only
+    genai = None
 
 from agent.razorpay_client import create_recovery_link
 
-
-# Gemini client
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+load_dotenv()
 
 MODEL = "gemini-2.5-flash"
+
+_client = None
+
+
+def _get_client():
+    """
+    Create the Gemini client lazily.
+
+    Returns None when GEMINI_API_KEY is not set (or the library is missing),
+    so importing this module never crashes and the pipeline falls back to
+    the deterministic message templates.
+    """
+    global _client
+    if _client is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key or genai is None:
+            return None
+        _client = genai.Client(api_key=api_key)
+    return _client
 
 
 TEMPLATES = {
@@ -110,6 +133,10 @@ Rules:
 - If language preference is "hi-en", use natural Hinglish.
 - Return ONLY the message text.
 """
+
+    client = _get_client()
+    if client is None:
+        return _fallback_message(checkout, action, link_info)
 
     try:
         response = client.models.generate_content(
