@@ -1,15 +1,44 @@
 import os
 import json
-from google import genai
 from dotenv import load_dotenv
-load_dotenv()
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+try:
+    from google import genai
+except ImportError:  # google-genai not installed -> AI diagnosis unavailable
+    genai = None
+
+load_dotenv()
 
 MODEL = "gemini-2.5-flash"
 
+_client = None
+
+_UNAVAILABLE = {
+    "available": False,
+    "diagnosis": "",
+    "recoverable": False,
+    "action": "",
+    "confidence": 0.0,
+    "reason": "",
+}
+
+
+def _get_client():
+    """Create the Gemini client lazily; return None if no API key is set."""
+    global _client
+    if _client is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key or genai is None:
+            return None
+        _client = genai.Client(api_key=api_key)
+    return _client
+
 
 def diagnose_with_ai(checkout):
+    client = _get_client()
+    if client is None:
+        return dict(_UNAVAILABLE)
+
     prompt = f"""
 You are an AI revenue recovery agent.
 
@@ -55,11 +84,4 @@ Allowed actions:
         return json.loads(text)
 
     except Exception:
-        return {
-            "available": False,
-            "diagnosis": "",
-            "recoverable": False,
-            "action": "",
-            "confidence": 0.0,
-            "reason": ""
-        }
+        return dict(_UNAVAILABLE)
