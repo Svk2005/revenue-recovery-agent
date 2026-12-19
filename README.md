@@ -184,3 +184,7 @@ discount ceilings, and that every checkout produces exactly one audit row.
 - Replace template messages with an LLM call for more natural copy
 - Real payment confirmation via Razorpay webhooks instead of simulation
 - A/B test discount thresholds against actual recovery outcomes
+The agent can use Google Gemini for AI diagnosis and personalised recovery messages. This is optional:
+
+Get a free key from https://aistudio.google.com/apikey
+Put it in .env as GEMINI_API_KEY=your_key_here (.env is git-ignored, see .env.example).
